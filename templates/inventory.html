@@ -1,0 +1,1018 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory - Modern Grocy{% endblock %}
+
+{% block extra_css %}
+<style>
+    .inventory-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    .inventory-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .inventory-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .stat-card {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        text-align: center;
+        transition: transform 0.2s;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .stat-value {
+        font-size: 2.5em;
+        font-weight: bold;
+        margin: 10px 0;
+        color: var(--primary-color);
+    }
+
+    .stat-label {
+        color: #666;
+        font-size: 0.9em;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .stat-card.warning .stat-value {
+        color: #ff9800;
+    }
+
+    .stat-card.danger .stat-value {
+        color: #f44336;
+    }
+
+    .stat-card.success .stat-value {
+        color: #4caf50;
+    }
+
+    .inventory-tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        border-bottom: 2px solid #e0e0e0;
+        flex-wrap: wrap;
+    }
+
+    .tab-button {
+        padding: 12px 24px;
+        background: none;
+        border: none;
+        border-bottom: 3px solid transparent;
+        cursor: pointer;
+        font-size: 1em;
+        color: #666;
+        transition: all 0.3s;
+    }
+
+    .tab-button:hover {
+        color: var(--primary-color);
+        background: #f5f5f5;
+    }
+
+    .tab-button.active {
+        color: var(--primary-color);
+        border-bottom-color: var(--primary-color);
+        font-weight: 600;
+    }
+
+    .tab-content {
+        display: none;
+    }
+
+    .tab-content.active {
+        display: block;
+    }
+
+    .search-filter-bar {
+        display: flex;
+        gap: 15px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+    }
+
+    .search-box {
+        flex: 1;
+        min-width: 250px;
+        padding: 12px;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        font-size: 1em;
+    }
+
+    .filter-select {
+        padding: 12px;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        font-size: 1em;
+        min-width: 150px;
+    }
+
+    .inventory-table {
+        width: 100%;
+        background: white;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .inventory-table table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .inventory-table th {
+        background: var(--primary-color);
+        color: white;
+        padding: 15px;
+        text-align: left;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.85em;
+        letter-spacing: 0.5px;
+    }
+
+    .inventory-table td {
+        padding: 15px;
+        border-bottom: 1px solid #f0f0f0;
+        vertical-align: middle;
+    }
+
+    .inventory-table tr:hover {
+        background: #f9f9f9;
+    }
+
+    .product-image {
+        width: 50px;
+        height: 50px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 1px solid #ddd;
+    }
+
+    .product-name {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 5px;
+    }
+
+    .product-description {
+        font-size: 0.85em;
+        color: #666;
+    }
+
+    .stock-amount {
+        font-size: 1.2em;
+        font-weight: bold;
+        color: #333;
+    }
+
+    .stock-unit {
+        font-size: 0.85em;
+        color: #666;
+        margin-left: 5px;
+    }
+
+    .expiry-badge {
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.85em;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .expiry-badge.expired {
+        background: #ffebee;
+        color: #c62828;
+    }
+
+    .expiry-badge.expiring-soon {
+        background: #fff3e0;
+        color: #e65100;
+    }
+
+    .expiry-badge.good {
+        background: #e8f5e9;
+        color: #2e7d32;
+    }
+
+    .expiry-badge.no-expiry {
+        background: #f5f5f5;
+        color: #666;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 8px;
+    }
+
+    .action-btn {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.9em;
+        transition: all 0.3s;
+        white-space: nowrap;
+    }
+
+    .action-btn.add {
+        background: #4caf50;
+        color: white;
+    }
+
+    .action-btn.consume {
+        background: #2196f3;
+        color: white;
+    }
+
+    .action-btn:hover {
+        opacity: 0.8;
+        transform: translateY(-1px);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #666;
+    }
+
+    .empty-state-icon {
+        font-size: 4em;
+        margin-bottom: 20px;
+        opacity: 0.5;
+    }
+
+    .loading {
+        text-align: center;
+        padding: 40px;
+        color: #666;
+        font-size: 1.1em;
+    }
+
+    .loading::after {
+        content: '...';
+        animation: dots 1.5s steps(4, end) infinite;
+    }
+
+    @keyframes dots {
+        0%, 20% { content: '.'; }
+        40% { content: '..'; }
+        60%, 100% { content: '...'; }
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .inventory-header {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .inventory-stats {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .search-filter-bar {
+            flex-direction: column;
+        }
+
+        .search-box, .filter-select {
+            width: 100%;
+        }
+
+        .inventory-table {
+            overflow-x: auto;
+        }
+
+        .inventory-table table {
+            min-width: 800px;
+        }
+
+        .action-buttons {
+            flex-direction: column;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .inventory-stats {
+            grid-template-columns: 1fr;
+        }
+
+        .stat-value {
+            font-size: 2em;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="inventory-container">
+    <div class="inventory-header">
+        <h2>📊 Inventory Overview</h2>
+        <div style="display: flex; gap: 10px;">
+            <button class="action-btn" onclick="addTestData()" style="background: #ff9800; color: white;">
+                🧪 Add Test Data
+            </button>
+            <button class="action-btn" onclick="refreshInventory()" style="background: var(--primary-color); color: white;">
+                🔄 Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="inventory-stats">
+        <div class="stat-card">
+            <div class="stat-label">Total Items</div>
+            <div class="stat-value" id="total-items">0</div>
+        </div>
+        <div class="stat-card success">
+            <div class="stat-label">In Stock</div>
+            <div class="stat-value" id="in-stock">0</div>
+        </div>
+        <div class="stat-card warning">
+            <div class="stat-label">Expiring Soon</div>
+            <div class="stat-value" id="expiring-soon">0</div>
+        </div>
+        <div class="stat-card danger">
+            <div class="stat-label">Expired</div>
+            <div class="stat-value" id="expired">0</div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="inventory-tabs">
+        <button class="tab-button active" data-tab="all">All Items</button>
+        <button class="tab-button" data-tab="expiring">Expiring Soon</button>
+        <button class="tab-button" data-tab="expired">Expired</button>
+        <button class="tab-button" data-tab="low-stock">Low Stock</button>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="search-filter-bar">
+        <input type="text" class="search-box" id="search-input" placeholder="🔍 Search products...">
+        <select class="filter-select" id="sort-select">
+            <option value="name">Sort by Name</option>
+            <option value="amount">Sort by Quantity</option>
+            <option value="expiry">Sort by Expiry Date</option>
+        </select>
+    </div>
+
+    <!-- Tab Contents -->
+    <div id="all-tab" class="tab-content active">
+        <div class="inventory-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Best Before</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="all-inventory-list">
+                    <tr>
+                        <td colspan="5" class="loading">Loading inventory</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="expiring-tab" class="tab-content">
+        <div class="inventory-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Best Before</th>
+                        <th>Days Left</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="expiring-inventory-list">
+                    <tr>
+                        <td colspan="5" class="loading">Loading expiring items</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="expired-tab" class="tab-content">
+        <div class="inventory-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Expired Date</th>
+                        <th>Days Overdue</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="expired-inventory-list">
+                    <tr>
+                        <td colspan="5" class="loading">Loading expired items</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="low-stock-tab" class="tab-content">
+        <div class="inventory-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Current</th>
+                        <th>Min Stock</th>
+                        <th>Deficit</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="low-stock-inventory-list">
+                    <tr>
+                        <td colspan="5" class="loading">Loading low stock items</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let inventoryData = [];
+let volatileData = [];
+let quantityUnits = {};
+
+// Initialize
+document.addEventListener('DOMContentLoaded', function() {
+    loadInventory();
+    setupEventListeners();
+});
+
+function setupEventListeners() {
+    // Tab switching
+    document.querySelectorAll('.tab-button').forEach(button => {
+        button.addEventListener('click', function() {
+            switchTab(this.dataset.tab);
+        });
+    });
+
+    // Search functionality
+    document.getElementById('search-input').addEventListener('input', function() {
+        filterInventory();
+    });
+
+    // Sort functionality
+    document.getElementById('sort-select').addEventListener('change', function() {
+        sortInventory();
+    });
+}
+
+function switchTab(tabName) {
+    // Update buttons
+    document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+    document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+
+    // Update content
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    document.getElementById(`${tabName}-tab`).classList.add('active');
+}
+
+async function loadInventory() {
+    try {
+        // Load quantity units first
+        const unitsResponse = await fetch('/api/quantity-units');
+        if (unitsResponse.ok) {
+            const units = await unitsResponse.json();
+            quantityUnits = {};
+            units.forEach(unit => {
+                quantityUnits[unit.id] = unit.name;
+            });
+            console.log('Loaded quantity units:', Object.keys(quantityUnits).length);
+        }
+        
+        // Load stock data
+        const stockResponse = await fetch('/api/inventory/stock');
+        if (!stockResponse.ok) {
+            throw new Error(`Stock API returned ${stockResponse.status}: ${stockResponse.statusText}`);
+        }
+        inventoryData = await stockResponse.json();
+        console.log('Loaded inventory data:', inventoryData.length, 'items');
+
+        // Load volatile data (expiring/expired)
+        const volatileResponse = await fetch('/api/inventory/volatile');
+        if (volatileResponse.ok) {
+            const volatileRaw = await volatileResponse.json();
+            console.log('Loaded volatile data:', volatileRaw);
+            
+            // Grocy returns volatile stock in a specific structure
+            volatileData = [];
+            
+            // Add due products (expiring soon)
+            if (volatileRaw.due_products && Array.isArray(volatileRaw.due_products)) {
+                volatileData = volatileData.concat(volatileRaw.due_products);
+            }
+            
+            // Add expired products
+            if (volatileRaw.expired_products && Array.isArray(volatileRaw.expired_products)) {
+                volatileData = volatileData.concat(volatileRaw.expired_products);
+            }
+            
+            // Add overdue products
+            if (volatileRaw.overdue_products && Array.isArray(volatileRaw.overdue_products)) {
+                volatileData = volatileData.concat(volatileRaw.overdue_products);
+            }
+            
+            console.log('Processed volatile data:', volatileData.length, 'items');
+        } else {
+            console.warn('Failed to load volatile data, continuing without it');
+        }
+
+        // Update stats
+        updateStats();
+
+        // Render tables
+        renderAllInventory();
+        renderExpiringInventory();
+        renderExpiredInventory();
+        renderLowStockInventory();
+
+    } catch (error) {
+        console.error('Error loading inventory:', error);
+        showError('Failed to load inventory data: ' + error.message);
+    }
+}
+
+function updateStats() {
+    const totalItems = inventoryData.length;
+    const inStock = inventoryData.filter(item => parseFloat(item.amount || 0) > 0).length;
+    
+    // Calculate expiring and expired from actual dates
+    let expiringSoon = 0;
+    let expired = 0;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    inventoryData.forEach(item => {
+        const bestBefore = item.best_before_date;
+        if (bestBefore && bestBefore !== '2999-12-31') {
+            const expiryDate = new Date(bestBefore);
+            expiryDate.setHours(0, 0, 0, 0);
+            const daysLeft = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+            
+            if (daysLeft < 0) {
+                expired++;
+            } else if (daysLeft <= 5) {
+                expiringSoon++;
+            }
+        }
+    });
+
+    document.getElementById('total-items').textContent = totalItems;
+    document.getElementById('in-stock').textContent = inStock;
+    document.getElementById('expiring-soon').textContent = expiringSoon;
+    document.getElementById('expired').textContent = expired;
+}
+
+function renderAllInventory() {
+    const tbody = document.getElementById('all-inventory-list');
+    
+    if (inventoryData.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-state"><div class="empty-state-icon">📦</div><div>No items in inventory</div></td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = inventoryData.map(item => {
+        const expiryInfo = getExpiryInfo(item);
+        const productName = item.product?.name || 'Unknown Product';
+        const amount = parseFloat(item.amount || 0).toFixed(2);
+        const unitId = item.product?.qu_id_stock;
+        const unit = quantityUnits[unitId] || 'units';
+        const productId = item.product_id;
+        
+        return `
+            <tr>
+                <td>
+                    <div class="product-name"><a href="/products" onclick="event.preventDefault(); openProductFromInventory(${productId});" style="color: var(--primary-color); text-decoration: none; cursor: pointer; font-weight: 600;">${productName}</a></div>
+                    ${item.product?.description ? `<div class="product-description">${item.product.description}</div>` : ''}
+                </td>
+                <td>
+                    <span class="stock-amount">${amount}</span>
+                    <span class="stock-unit">${unit}</span>
+                </td>
+                <td>${expiryInfo.date}</td>
+                <td>${expiryInfo.badge}</td>
+                <td>
+                    <div class="action-buttons">
+                        <button class="action-btn add" onclick="addStock(${item.product_id})">+ Add</button>
+                        <button class="action-btn consume" onclick="consumeStock(${item.product_id})">- Use</button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function renderExpiringInventory() {
+    const tbody = document.getElementById('expiring-inventory-list');
+    
+    // Filter items expiring in 1-5 days
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const expiring = inventoryData.filter(item => {
+        const bestBefore = item.best_before_date;
+        if (!bestBefore || bestBefore === '2999-12-31') return false;
+        
+        const expiryDate = new Date(bestBefore);
+        expiryDate.setHours(0, 0, 0, 0);
+        const daysLeft = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+        
+        return daysLeft > 0 && daysLeft <= 5;
+    });
+
+    if (expiring.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-state"><div class="empty-state-icon">✅</div><div>No items expiring soon</div></td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = expiring.map(item => {
+        const productName = item.product?.name || 'Unknown Product';
+        const amount = parseFloat(item.amount || 0).toFixed(2);
+        const unitId = item.product?.qu_id_stock;
+        const unit = quantityUnits[unitId] || 'units';
+        const bestBefore = item.best_before_date;
+        const productId = item.product_id;
+        
+        const expiryDate = new Date(bestBefore);
+        expiryDate.setHours(0, 0, 0, 0);
+        const daysLeft = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+        
+        return `
+            <tr>
+                <td>
+                    <div class="product-name"><a href="/products" onclick="event.preventDefault(); openProductFromInventory(${productId});" style="color: var(--primary-color); text-decoration: none; cursor: pointer; font-weight: 600;">${productName}</a></div>
+                </td>
+                <td>
+                    <span class="stock-amount">${amount}</span>
+                    <span class="stock-unit">${unit}</span>
+                </td>
+                <td>${bestBefore}</td>
+                <td>
+                    <span class="expiry-badge expiring-soon">${daysLeft} day${daysLeft !== 1 ? 's' : ''}</span>
+                </td>
+                <td>
+                    <div class="action-buttons">
+                        <button class="action-btn consume" onclick="consumeStock(${item.product_id})">Use Now</button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function openProductFromInventory(productId) {
+    // Redirect to products page with product ID to open modal
+    window.location.href = `/products?edit=${productId}`;
+}
+
+function renderExpiredInventory() {
+    const tbody = document.getElementById('expired-inventory-list');
+    
+    // Filter expired items
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const expired = inventoryData.filter(item => {
+        const bestBefore = item.best_before_date;
+        if (!bestBefore || bestBefore === '2999-12-31') return false;
+        
+        const expiryDate = new Date(bestBefore);
+        expiryDate.setHours(0, 0, 0, 0);
+        const daysLeft = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+        
+        return daysLeft < 0;
+    });
+
+    if (expired.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-state"><div class="empty-state-icon">🎉</div><div>No expired items</div></td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = expired.map(item => {
+        const productName = item.product?.name || 'Unknown Product';
+        const amount = parseFloat(item.amount || 0).toFixed(2);
+        const unitId = item.product?.qu_id_stock;
+        const unit = quantityUnits[unitId] || 'units';
+        const expiredDate = item.best_before_date;
+        const productId = item.product_id;
+        
+        const expiryDate = new Date(expiredDate);
+        expiryDate.setHours(0, 0, 0, 0);
+        const daysOverdue = Math.abs(Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24)));
+        
+        return `
+            <tr>
+                <td>
+                    <div class="product-name"><a href="/products" onclick="event.preventDefault(); openProductFromInventory(${productId});" style="color: var(--primary-color); text-decoration: none; cursor: pointer; font-weight: 600;">${productName}</a></div>
+                </td>
+                <td>
+                    <span class="stock-amount">${amount}</span>
+                    <span class="stock-unit">${unit}</span>
+                </td>
+                <td>${expiredDate}</td>
+                <td>
+                    <span class="expiry-badge expired">${daysOverdue} day${daysOverdue !== 1 ? 's' : ''} ago</span>
+                </td>
+                <td>
+                    <div class="action-buttons">
+                        <button class="action-btn consume" onclick="consumeSpoiled(${item.product_id})" style="background: #f44336;">Discard</button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function renderLowStockInventory() {
+    const tbody = document.getElementById('low-stock-inventory-list');
+    
+    const lowStock = inventoryData.filter(item => {
+        const amount = parseFloat(item.amount || 0);
+        const minAmount = parseFloat(item.product?.min_stock_amount || 0);
+        return minAmount > 0 && amount <= minAmount;
+    });
+
+    if (lowStock.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-state"><div class="empty-state-icon">📊</div><div>No items below minimum stock</div></td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = lowStock.map(item => {
+        const productName = item.product?.name || 'Unknown Product';
+        const amount = parseFloat(item.amount || 0).toFixed(2);
+        const minAmount = parseFloat(item.product?.min_stock_amount || 0).toFixed(2);
+        const deficit = (minAmount - amount).toFixed(2);
+        const unitId = item.product?.qu_id_stock;
+        const unit = quantityUnits[unitId] || 'units';
+        const productId = item.product_id;
+        
+        return `
+            <tr>
+                <td>
+                    <div class="product-name"><a href="/products" onclick="event.preventDefault(); openProductFromInventory(${productId});" style="color: var(--primary-color); text-decoration: none; cursor: pointer; font-weight: 600;">${productName}</a></div>
+                </td>
+                <td>
+                    <span class="stock-amount" style="color: #f44336;">${amount}</span>
+                    <span class="stock-unit">${unit}</span>
+                </td>
+                <td>${minAmount} ${unit}</td>
+                <td>
+                    <span class="expiry-badge expired">-${deficit} ${unit}</span>
+                </td>
+                <td>
+                    <div class="action-buttons">
+                        <button class="action-btn add" onclick="addStock(${item.product_id})">Restock</button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function getExpiryInfo(item) {
+    // Check if item has best_before_date
+    const bestBefore = item.best_before_date;
+    
+    if (!bestBefore || bestBefore === '2999-12-31') {
+        return {
+            date: 'No expiry',
+            badge: '<span class="expiry-badge no-expiry">N/A</span>'
+        };
+    }
+
+    // Calculate days until expiry
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const expiryDate = new Date(bestBefore);
+    expiryDate.setHours(0, 0, 0, 0);
+    const daysLeft = Math.ceil((expiryDate - today) / (1000 * 60 * 60 * 24));
+
+    if (daysLeft < 0) {
+        return {
+            date: bestBefore,
+            badge: `<span class="expiry-badge expired">Expired (${Math.abs(daysLeft)} days ago)</span>`
+        };
+    } else if (daysLeft <= 5) {
+        return {
+            date: bestBefore,
+            badge: `<span class="expiry-badge expiring-soon">${daysLeft} day${daysLeft !== 1 ? 's' : ''} left</span>`
+        };
+    } else if (daysLeft <= 14) {
+        return {
+            date: bestBefore,
+            badge: `<span class="expiry-badge good">${daysLeft} days</span>`
+        };
+    } else {
+        return {
+            date: bestBefore,
+            badge: '<span class="expiry-badge good">Good</span>'
+        };
+    }
+}
+
+async function addStock(productId) {
+    const amount = prompt('Enter amount to add:', '1');
+    if (!amount || isNaN(amount) || amount <= 0) return;
+
+    try {
+        const response = await fetch(`/api/stock/${productId}/add`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ amount: parseFloat(amount) })
+        });
+
+        if (response.ok) {
+            await loadInventory();
+            alert('Stock added successfully!');
+        } else {
+            throw new Error('Failed to add stock');
+        }
+    } catch (error) {
+        console.error('Error adding stock:', error);
+        alert('Failed to add stock');
+    }
+}
+
+async function consumeStock(productId) {
+    const amount = prompt('Enter amount to consume:', '1');
+    if (!amount || isNaN(amount) || amount <= 0) return;
+
+    try {
+        const response = await fetch(`/api/stock/${productId}/consume`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ amount: parseFloat(amount), spoiled: false })
+        });
+
+        if (response.ok) {
+            await loadInventory();
+            alert('Stock consumed successfully!');
+        } else {
+            throw new Error('Failed to consume stock');
+        }
+    } catch (error) {
+        console.error('Error consuming stock:', error);
+        alert('Failed to consume stock');
+    }
+}
+
+async function consumeSpoiled(productId) {
+    if (!confirm('Mark this item as spoiled/expired and remove from inventory?')) return;
+
+    const amount = prompt('Enter amount to discard:', '1');
+    if (!amount || isNaN(amount) || amount <= 0) return;
+
+    try {
+        const response = await fetch(`/api/stock/${productId}/consume`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ amount: parseFloat(amount), spoiled: true })
+        });
+
+        if (response.ok) {
+            await loadInventory();
+            alert('Item discarded successfully!');
+        } else {
+            throw new Error('Failed to discard item');
+        }
+    } catch (error) {
+        console.error('Error discarding item:', error);
+        alert('Failed to discard item');
+    }
+}
+
+function refreshInventory() {
+    loadInventory();
+}
+
+async function addTestData() {
+    if (!confirm('This will add test stock to your first 3 products with expiring dates. Continue?')) {
+        return;
+    }
+    
+    try {
+        // Get first 3 products
+        const products = inventoryData.slice(0, 3);
+        
+        if (products.length === 0) {
+            alert('No products found. Please create products first.');
+            return;
+        }
+        
+        const today = new Date();
+        
+        // Add stock with different expiry dates
+        const testDates = [
+            new Date(today.getTime() - 2 * 24 * 60 * 60 * 1000), // 2 days ago (expired)
+            new Date(today.getTime() + 2 * 24 * 60 * 60 * 1000), // 2 days from now (expiring soon)
+            new Date(today.getTime() + 10 * 24 * 60 * 60 * 1000) // 10 days from now (good)
+        ];
+        
+        for (let i = 0; i < products.length && i < testDates.length; i++) {
+            const product = products[i];
+            const date = testDates[i];
+            const dateStr = date.toISOString().split('T')[0];
+            
+            console.log(`Adding test stock to ${product.product.name} with date ${dateStr}`);
+            
+            const response = await fetch(`/api/stock/${product.product_id}/add`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    amount: 1,
+                    best_before_date: dateStr,
+                    price: 2.99
+                })
+            });
+            
+            if (!response.ok) {
+                console.error(`Failed to add stock to product ${product.product_id}`);
+            }
+        }
+        
+        alert('Test data added! Refreshing inventory...');
+        await loadInventory();
+        
+    } catch (error) {
+        console.error('Error adding test data:', error);
+        alert('Failed to add test data: ' + error.message);
+    }
+}
+
+function filterInventory() {
+    const searchTerm = document.getElementById('search-input').value.toLowerCase();
+    const rows = document.querySelectorAll('.tab-content.active tbody tr');
+    
+    rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(searchTerm) ? '' : 'none';
+    });
+}
+
+function sortInventory() {
+    const sortBy = document.getElementById('sort-select').value;
+    
+    switch(sortBy) {
+        case 'name':
+            inventoryData.sort((a, b) => (a.product?.name || '').localeCompare(b.product?.name || ''));
+            break;
+        case 'amount':
+            inventoryData.sort((a, b) => parseFloat(b.amount || 0) - parseFloat(a.amount || 0));
+            break;
+        case 'expiry':
+            inventoryData.sort((a, b) => {
+                const aVolatile = volatileData.find(v => v.product_id === a.product_id);
+                const bVolatile = volatileData.find(v => v.product_id === b.product_id);
+                const aDays = parseInt(aVolatile?.due_days || 9999);
+                const bDays = parseInt(bVolatile?.due_days || 9999);
+                return aDays - bDays;
+            });
+            break;
+    }
+    
+    renderAllInventory();
+}
+
+function showError(message) {
+    alert(message);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,454 @@
+{% extends "base.html" %}
+
+{% block title %}Location Management{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1200px; margin: 0 auto; padding: 20px;">
+    <div class="header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+        <div>
+            <h1 style="margin: 0; color: #333;">📍 Location Management</h1>
+            <p style="color: #666; margin-top: 5px;">Organize your storage locations hierarchically</p>
+        </div>
+        <button onclick="showAddLocationModal()" class="btn btn-primary" style="padding: 12px 24px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">
+            + Add Location
+        </button>
+    </div>
+
+    <!-- Location Tree -->
+    <div class="location-tree" id="location-tree" style="background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <div class="loading" style="text-align: center; padding: 40px;">
+            <div class="spinner"></div>
+            <p>Loading locations...</p>
+        </div>
+    </div>
+</div>
+
+<!-- Add/Edit Location Modal -->
+<div id="location-modal" class="modal" style="display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5);">
+    <div class="modal-content" style="background: white; margin: 5% auto; padding: 30px; width: 90%; max-width: 500px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.3);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2 id="modal-title" style="margin: 0;">Add Location</h2>
+            <button onclick="closeLocationModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: #999;">&times;</button>
+        </div>
+
+        <form id="location-form">
+            <input type="hidden" id="location-id" name="location_id">
+            
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600;">Location Name *</label>
+                <input type="text" id="location-name" name="name" required style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1em;">
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600;">Parent Location</label>
+                <select id="parent-location" name="parent_id" style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1em;">
+                    <option value="">None (Top Level)</option>
+                </select>
+                <small style="color: #666; display: block; margin-top: 5px;">Leave empty for root-level locations like "House" or "Garage"</small>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label style="display: block; margin-bottom: 8px; font-weight: 600;">Description</label>
+                <textarea id="location-description" name="description" rows="3" style="width: 100%; padding: 10px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 1em; resize: vertical;"></textarea>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label style="display: flex; align-items: center; cursor: pointer;">
+                    <input type="checkbox" id="is-freezer" name="is_freezer" style="margin-right: 8px;">
+                    <span style="font-weight: 600;">Freezer Location</span>
+                </label>
+                <small style="color: #666; display: block; margin-top: 5px; margin-left: 24px;">Check if this is a freezer or frozen storage</small>
+            </div>
+
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 30px;">
+                <button type="button" onclick="closeLocationModal()" style="padding: 10px 20px; background: #f5f5f5; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">Cancel</button>
+                <button type="submit" style="padding: 10px 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">Save Location</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .spinner {
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #667eea;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 10px;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .location-item {
+        padding: 15px;
+        border-left: 3px solid #667eea;
+        margin-bottom: 10px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        transition: all 0.3s;
+    }
+
+    .location-item:hover {
+        background: #e9ecef;
+        transform: translateX(5px);
+    }
+
+    .location-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .location-name {
+        font-weight: 600;
+        font-size: 1.1em;
+        color: #333;
+    }
+
+    .location-actions {
+        display: flex;
+        gap: 10px;
+    }
+
+    .location-actions button {
+        padding: 6px 12px;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.9em;
+        transition: all 0.2s;
+    }
+
+    .btn-edit {
+        background: #4CAF50;
+        color: white;
+    }
+
+    .btn-edit:hover {
+        background: #45a049;
+    }
+
+    .btn-delete {
+        background: #f44336;
+        color: white;
+    }
+
+    .btn-delete:hover {
+        background: #da190b;
+    }
+
+    .location-children {
+        margin-left: 30px;
+        margin-top: 10px;
+    }
+
+    .location-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 0.85em;
+        margin-left: 10px;
+        background: #e3f2fd;
+        color: #1976d2;
+    }
+
+    .freezer-badge {
+        background: #e1f5fe;
+        color: #0277bd;
+    }
+
+    .expand-toggle {
+        background: none;
+        border: none;
+        cursor: pointer;
+        margin-right: 10px;
+        font-size: 1.2em;
+        color: #667eea;
+        transition: transform 0.3s;
+    }
+
+    .expand-toggle.collapsed {
+        transform: rotate(-90deg);
+    }
+
+    .location-description {
+        color: #666;
+        font-size: 0.9em;
+        margin-top: 8px;
+        font-style: italic;
+    }
+</style>
+
+<script>
+    let locations = [];
+    let locationHierarchy = {};
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadLocations();
+    });
+
+    async function loadLocations() {
+        try {
+            const response = await fetch('/api/locations/hierarchy');
+            if (response.ok) {
+                const data = await response.json();
+                locations = data.locations;
+                locationHierarchy = data.hierarchy;
+                renderLocationTree();
+            } else {
+                console.error('Failed to load locations');
+            }
+        } catch (error) {
+            console.error('Error loading locations:', error);
+            document.getElementById('location-tree').innerHTML = '<p style="text-align: center; color: #f44336;">Failed to load locations</p>';
+        }
+    }
+
+    function renderLocationTree() {
+        const treeContainer = document.getElementById('location-tree');
+        treeContainer.innerHTML = '<h3 style="margin-bottom: 20px; color: #667eea;">Location Hierarchy</h3>';
+
+        const rootLocations = locations.filter(loc => !loc.parent_id);
+        
+        if (rootLocations.length === 0) {
+            treeContainer.innerHTML += '<p style="text-align: center; color: #999; padding: 40px;">No locations yet. Click "Add Location" to get started!</p>';
+            return;
+        }
+
+        rootLocations.forEach(location => {
+            treeContainer.appendChild(renderLocationItem(location, 0));
+        });
+    }
+
+    function renderLocationItem(location, level) {
+        const div = document.createElement('div');
+        div.className = 'location-item';
+        div.style.marginLeft = `${level * 20}px`;
+
+        const children = locations.filter(loc => loc.parent_id === location.id);
+        const hasChildren = children.length > 0;
+
+        let html = '<div class="location-header">';
+        
+        if (hasChildren) {
+            html += `<button class="expand-toggle" onclick="toggleExpand(this)" data-location-id="${location.id}">▼</button>`;
+        } else {
+            html += '<span style="width: 30px; display: inline-block;"></span>';
+        }
+
+        html += `<div style="flex: 1;">
+            <span class="location-name">${escapeHtml(location.name)}</span>`;
+        
+        if (location.is_freezer) {
+            html += '<span class="location-badge freezer-badge">❄️ Freezer</span>';
+        }
+        
+        if (children.length > 0) {
+            html += `<span class="location-badge">${children.length} sub-location${children.length !== 1 ? 's' : ''}</span>`;
+        }
+
+        html += '</div><div class="location-actions">';
+        html += `<button class="btn-edit" onclick="editLocation(${location.id})">Edit</button>`;
+        html += `<button class="btn-delete" onclick="deleteLocation(${location.id}, '${escapeHtml(location.name)}')">Delete</button>`;
+        html += '</div></div>';
+
+        if (location.description) {
+            html += `<div class="location-description">${escapeHtml(location.description)}</div>`;
+        }
+
+        div.innerHTML = html;
+
+        if (hasChildren) {
+            const childrenContainer = document.createElement('div');
+            childrenContainer.className = 'location-children';
+            childrenContainer.id = `children-${location.id}`;
+            
+            children.forEach(child => {
+                childrenContainer.appendChild(renderLocationItem(child, level + 1));
+            });
+            
+            div.appendChild(childrenContainer);
+        }
+
+        return div;
+    }
+
+    function toggleExpand(button) {
+        const locationId = button.dataset.locationId;
+        const childrenContainer = document.getElementById(`children-${locationId}`);
+        
+        if (childrenContainer.style.display === 'none') {
+            childrenContainer.style.display = 'block';
+            button.classList.remove('collapsed');
+            button.textContent = '▼';
+        } else {
+            childrenContainer.style.display = 'none';
+            button.classList.add('collapsed');
+            button.textContent = '▶';
+        }
+    }
+
+    function showAddLocationModal() {
+        document.getElementById('modal-title').textContent = 'Add Location';
+        document.getElementById('location-form').reset();
+        document.getElementById('location-id').value = '';
+        
+        // Populate parent location dropdown
+        const parentSelect = document.getElementById('parent-location');
+        parentSelect.innerHTML = '<option value="">None (Top Level)</option>';
+        
+        locations.forEach(loc => {
+            const option = document.createElement('option');
+            option.value = loc.id;
+            option.textContent = getLocationPath(loc);
+            parentSelect.appendChild(option);
+        });
+        
+        document.getElementById('location-modal').style.display = 'block';
+    }
+
+    function closeLocationModal() {
+        document.getElementById('location-modal').style.display = 'none';
+    }
+
+    function editLocation(id) {
+        const location = locations.find(loc => loc.id === id);
+        if (!location) return;
+
+        document.getElementById('modal-title').textContent = 'Edit Location';
+        document.getElementById('location-id').value = location.id;
+        document.getElementById('location-name').value = location.name;
+        document.getElementById('location-description').value = location.description || '';
+        document.getElementById('is-freezer').checked = location.is_freezer === 1;
+        
+        // Populate parent location dropdown (exclude self and descendants)
+        const parentSelect = document.getElementById('parent-location');
+        parentSelect.innerHTML = '<option value="">None (Top Level)</option>';
+        
+        const descendants = getDescendants(id);
+        locations.forEach(loc => {
+            if (loc.id !== id && !descendants.includes(loc.id)) {
+                const option = document.createElement('option');
+                option.value = loc.id;
+                option.textContent = getLocationPath(loc);
+                if (loc.id === location.parent_id) {
+                    option.selected = true;
+                }
+                parentSelect.appendChild(option);
+            }
+        });
+        
+        document.getElementById('location-modal').style.display = 'block';
+    }
+
+    function getDescendants(locationId) {
+        let descendants = [];
+        const children = locations.filter(loc => loc.parent_id === locationId);
+        
+        children.forEach(child => {
+            descendants.push(child.id);
+            descendants = descendants.concat(getDescendants(child.id));
+        });
+        
+        return descendants;
+    }
+
+    function getLocationPath(location) {
+        let path = location.name;
+        let current = location;
+        
+        while (current.parent_id) {
+            const parent = locations.find(loc => loc.id === current.parent_id);
+            if (!parent) break;
+            path = parent.name + ' > ' + path;
+            current = parent;
+        }
+        
+        return path;
+    }
+
+    async function deleteLocation(id, name) {
+        const children = locations.filter(loc => loc.parent_id === id);
+        
+        let message = `Are you sure you want to delete "${name}"?`;
+        if (children.length > 0) {
+            message += `\n\nThis location has ${children.length} sub-location(s) that will also be deleted.`;
+        }
+        
+        if (!confirm(message)) return;
+
+        try {
+            const response = await fetch(`/api/locations/${id}`, {
+                method: 'DELETE'
+            });
+
+            if (response.ok) {
+                await loadLocations();
+                alert('Location deleted successfully!');
+            } else {
+                const data = await response.json();
+                alert('Error deleting location: ' + (data.error || 'Unknown error'));
+            }
+        } catch (error) {
+            console.error('Error deleting location:', error);
+            alert('Failed to delete location');
+        }
+    }
+
+    document.getElementById('location-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const locationId = document.getElementById('location-id').value;
+        const formData = {
+            name: document.getElementById('location-name').value,
+            description: document.getElementById('location-description').value,
+            parent_id: document.getElementById('parent-location').value || null,
+            is_freezer: document.getElementById('is-freezer').checked ? 1 : 0
+        };
+
+        try {
+            const url = locationId ? `/api/locations/${locationId}` : '/api/locations';
+            const method = locationId ? 'PUT' : 'POST';
+
+            const response = await fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            });
+
+            if (response.ok) {
+                closeLocationModal();
+                await loadLocations();
+                alert(locationId ? 'Location updated successfully!' : 'Location created successfully!');
+            } else {
+                const data = await response.json();
+                alert('Error saving location: ' + (data.error || 'Unknown error'));
+            }
+        } catch (error) {
+            console.error('Error saving location:', error);
+            alert('Failed to save location');
+        }
+    });
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+        const modal = document.getElementById('location-modal');
+        if (event.target === modal) {
+            closeLocationModal();
+        }
+    };
+</script>
+{% endblock %}

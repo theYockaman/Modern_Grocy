@@ -1,0 +1,44 @@
+services:
+  grocy:
+    image: linuxserver/grocy:latest
+    container_name: grocy
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=America/New_York
+    volumes:
+      - grocy-data:/config
+    ports:
+      - "9283:80"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  modern-grocy:
+    build: .
+    container_name: modern-grocy
+    env_file:
+      - .env
+    environment:
+      - GROCY_URL=http://grocy:80
+    ports:
+      - "1050:5000"
+    depends_on:
+      - grocy
+    restart: unless-stopped
+    volumes:
+      - ./app:/app/app
+      - ./static:/app/static
+      - ./templates:/app/templates
+      - grocy-data:/grocy-storage
+
+volumes:
+  grocy-data:
+    driver: local
+
+networks:
+  default:
+    name: grocy-network

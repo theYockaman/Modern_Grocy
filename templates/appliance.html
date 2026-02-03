@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block body_class %}appliance-view{% endblock %}
+
+{% block content %}
+<div class="appliance-container">
+    <!-- Simple Header -->
+    <header class="appliance-header">
+        <h1>Grocy</h1>
+        <div class="time" id="current-time"></div>
+    </header>
+
+    <!-- Main Action Area -->
+    <div class="appliance-main">
+        <!-- Primary Actions (Large Buttons) -->
+        <div class="primary-actions">
+            <button class="appliance-btn appliance-btn-primary" id="quick-add-btn">
+                <span class="btn-icon">➕</span>
+                <span class="btn-text">Add Item</span>
+            </button>
+            
+            <button class="appliance-btn appliance-btn-secondary" id="remove-item-btn">
+                <span class="btn-icon">➖</span>
+                <span class="btn-text">Use Item</span>
+            </button>
+            
+            <button class="appliance-btn appliance-btn-info" id="view-stock-btn">
+                <span class="btn-icon">📋</span>
+                <span class="btn-text">View Stock</span>
+            </button>
+            
+            <button class="appliance-btn appliance-btn-warning" id="shopping-list-btn">
+                <span class="btn-icon">🛒</span>
+                <span class="btn-text">Shopping List</span>
+            </button>
+            
+            <a href="/barcode" style="text-decoration: none;">
+                <button class="appliance-btn appliance-btn-primary">
+                    <span class="btn-icon">📷</span>
+                    <span class="btn-text">Scanner</span>
+                </button>
+            </a>
+            
+            <a href="/products" style="text-decoration: none;">
+                <button class="appliance-btn appliance-btn-info">
+                    <span class="btn-icon">📦</span>
+                    <span class="btn-text">Products</span>
+                </button>
+            </a>
+        </div>
+
+        <!-- Quick Status -->
+        <div class="quick-status">
+            <div class="status-item">
+                <span class="status-label">Low Stock:</span>
+                <span class="status-value" id="low-stock-count">-</span>
+            </div>
+            <div class="status-item">
+                <span class="status-label">Expiring Soon:</span>
+                <span class="status-value" id="expiring-count">-</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Simple Add Modal -->
+<div id="add-modal" class="modal appliance-modal">
+    <div class="modal-content appliance-modal-content">
+        <h2>Add Item</h2>
+        
+        <!-- Search Products -->
+        <div class="appliance-search">
+            <input type="text" id="product-search" placeholder="Search product..." autofocus>
+        </div>
+        
+        <!-- Product List -->
+        <div id="product-list" class="appliance-product-list">
+            <!-- Populated dynamically -->
+        </div>
+
+        <!-- Selected Product & Quantity -->
+        <div id="selected-area" class="selected-area" style="display: none;">
+            <div class="selected-product-name" id="selected-name"></div>
+            <div class="quantity-selector">
+                <button class="qty-btn-large" data-action="minus">−</button>
+                <span class="qty-display" id="quantity-display">1</span>
+                <button class="qty-btn-large" data-action="plus">+</button>
+            </div>
+            <div class="appliance-actions">
+                <button class="appliance-btn appliance-btn-secondary" id="cancel-btn">Cancel</button>
+                <button class="appliance-btn appliance-btn-primary" id="confirm-add-btn">Add</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Simple Remove Modal -->
+<div id="remove-modal" class="modal appliance-modal">
+    <div class="modal-content appliance-modal-content">
+        <h2>Use Item</h2>
+        
+        <!-- Search Products -->
+        <div class="appliance-search">
+            <input type="text" id="remove-product-search" placeholder="Search product...">
+        </div>
+        
+        <!-- Product List -->
+        <div id="remove-product-list" class="appliance-product-list">
+            <!-- Populated dynamically -->
+        </div>
+
+        <!-- Selected Product & Quantity -->
+        <div id="remove-selected-area" class="selected-area" style="display: none;">
+            <div class="selected-product-name" id="remove-selected-name"></div>
+            <div class="quantity-selector">
+                <button class="qty-btn-large" data-action="minus">−</button>
+                <span class="qty-display" id="remove-quantity-display">1</span>
+                <button class="qty-btn-large" data-action="plus">+</button>
+            </div>
+            <div class="appliance-actions">
+                <button class="appliance-btn appliance-btn-secondary" id="remove-cancel-btn">Cancel</button>
+                <button class="appliance-btn appliance-btn-primary" id="confirm-remove-btn">Use</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Auto-timeout overlay -->
+<div id="idle-overlay" class="idle-overlay" style="display: none;">
+    <p>Returning to home screen...</p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/appliance.js') }}"></script>
+{% endblock %}

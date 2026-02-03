@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block body_class %}tablet-view{% endblock %}
+
+{% block content %}
+<div class="tablet-container">
+    <div class="tablet-nav" style="margin-bottom: 20px; display: flex; gap: 10px;">
+        <a href="/" style="text-decoration: none; padding: 10px 20px; background: var(--primary-color); color: white; border-radius: 8px;">🏠 Home</a>
+        <a href="/barcode" style="text-decoration: none; padding: 10px 20px; background: var(--secondary-color); color: white; border-radius: 8px;">📷 Scanner</a>
+        <a href="/products" style="text-decoration: none; padding: 10px 20px; background: var(--secondary-color); color: white; border-radius: 8px;">📦 Products</a>
+    </div>
+    <div class="left-panel">
+        <!-- Quick Add -->
+        <section class="quick-add">
+            <h2>Quick Add</h2>
+            <div class="search-box">
+                <input type="text" id="product-search" placeholder="Search products..." autocomplete="off">
+                <button id="barcode-btn" class="icon-btn">📷 Scan</button>
+            </div>
+            <div id="search-results" class="search-results"></div>
+        </section>
+
+        <!-- Favorites Grid -->
+        <section class="favorites">
+            <h3>Favorites</h3>
+            <div id="favorites-grid" class="favorites-grid">
+                <!-- Dynamically populated -->
+            </div>
+        </section>
+    </div>
+
+    <div class="right-panel">
+        <!-- Current Stock -->
+        <section class="stock-overview">
+            <h3>Current Stock</h3>
+            <div class="filter-tabs">
+                <button class="tab active" data-filter="all">All</button>
+                <button class="tab" data-filter="expiring">Expiring Soon</button>
+                <button class="tab" data-filter="low">Low Stock</button>
+            </div>
+            <div id="stock-list" class="stock-list">
+                <!-- Dynamically populated -->
+            </div>
+        </section>
+
+        <!-- Shopping List -->
+        <section class="shopping-list">
+            <h3>Shopping List</h3>
+            <div id="shopping-items" class="shopping-items">
+                <!-- Dynamically populated -->
+            </div>
+            <button id="clear-shopping-list" class="btn btn-secondary">Clear List</button>
+        </section>
+    </div>
+</div>
+
+<!-- Action Button -->
+<button id="quick-add-fab" class="fab">+</button>
+
+<!-- Add Item Modal -->
+<div id="add-modal" class="modal">
+    <div class="modal-content modal-large">
+        <span class="close">&times;</span>
+        <h2>Add Item to Stock</h2>
+        <form id="add-form">
+            <input type="hidden" id="product-id">
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Product:</label>
+                    <div id="selected-product" class="selected-product"></div>
+                </div>
+                <div class="form-group">
+                    <label>Quantity:</label>
+                    <div class="quantity-controls">
+                        <button type="button" class="qty-btn" data-action="minus">-</button>
+                        <input type="number" id="quantity" value="1" min="1">
+                        <button type="button" class="qty-btn" data-action="plus">+</button>
+                    </div>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Location:</label>
+                    <select id="location">
+                        <!-- Populated dynamically -->
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Best Before:</label>
+                    <input type="date" id="best-before">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-large">Add to Stock</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/tablet.js') }}"></script>
+{% endblock %}

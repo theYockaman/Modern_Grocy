@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Modern Grocy{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css') }}">
+    {% block extra_css %}{% endblock %}
+    <style>
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 8px 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+        .user-info span {
+            color: #666;
+        }
+        .user-info strong {
+            color: #333;
+        }
+        .logout-btn {
+            padding: 6px 12px;
+            background: #f44336;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.2s;
+        }
+        .logout-btn:hover {
+            background: #da190b;
+        }
+    </style>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    <div class="container">
+        <header>
+            <h1>Modern Grocy</h1>
+            <nav class="header-nav" style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+                <a href="/" style="color: var(--primary-color); text-decoration: none;">🏠 Home</a>
+                <a href="/inventory" style="color: var(--primary-color); text-decoration: none;">📊 Inventory</a>
+                <a href="/products" style="color: var(--primary-color); text-decoration: none;">📦 Products</a>
+                <a href="/barcode" style="color: var(--primary-color); text-decoration: none;">📷 Scanner</a>
+                <a href="/locations" style="color: var(--primary-color); text-decoration: none;">📍 Locations</a>
+                
+                <div class="user-info" id="user-info" style="margin-left: auto;">
+                    <span>👤 <strong id="current-user">Loading...</strong></span>
+                    <span>📍 <strong id="current-location">-</strong></span>
+                    <button class="logout-btn" onclick="logout()">Logout</button>
+                </div>
+            </nav>
+            <div class="status-indicator" id="connection-status"></div>
+        </header>
+        
+        <main>
+            {% block content %}{% endblock %}
+        </main>
+        
+        <footer>
+            {% block footer %}{% endblock %}
+        </footer>
+    </div>
+    
+    <script>
+        // Load current user info
+        async function loadCurrentUser() {
+            try {
+                const response = await fetch('/api/auth/current');
+                if (response.ok) {
+                    const data = await response.json();
+                    document.getElementById('current-user').textContent = data.user_name;
+                    document.getElementById('current-location').textContent = data.location_name;
+                } else {
+                    window.location.href = '/login';
+                }
+            } catch (error) {
+                console.error('Error loading user:', error);
+            }
+        }
+
+        async function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                try {
+                    await fetch('/api/auth/logout', { method: 'POST' });
+                    window.location.href = '/login';
+                } catch (error) {
+                    console.error('Logout error:', error);
+                    window.location.href = '/login';
+                }
+            }
+        }
+
+        // Load user on page load
+        document.addEventListener('DOMContentLoaded', loadCurrentUser);
+    </script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
