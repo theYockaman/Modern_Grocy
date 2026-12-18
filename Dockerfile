@@ -8,14 +8,16 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements first for better caching
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements-mcp.txt ./
+COPY vendor ./vendor
+RUN pip install --no-cache-dir -r requirements.txt -r requirements-mcp.txt
 
 # Copy application code
 COPY . .
 
 # Create a non-root user
-RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app
+# var/ holds the MCP tokens' hashes (README, "MCP tools")
+RUN mkdir -p /app/var && useradd -m -u 1000 appuser && chown -R appuser:appuser /app
 USER appuser
 
 # Expose port

@@ -35,8 +35,32 @@ services:
       - ./templates:/app/templates
       - grocy-data:/grocy-storage
 
+  # Tools for AI clients (README, "MCP tools"): only with `--profile mcp`, and only when MCP_ENABLED=true in .env.
+  # Inside the container it listens on every address; the port mapping keeps it on this computer.
+  modern-grocy-mcp:
+    build: .
+    profiles: ["mcp"]
+    env_file:
+      - .env
+    environment:
+      - GROCY_URL=http://grocy:80
+      - MCP_HOST=0.0.0.0
+      - MCP_PORT=1051
+    command: ["python", "mcp_server.py", "serve"]
+    healthcheck:
+      disable: true
+    ports:
+      - "127.0.0.1:${MCP_PORT:-1051}:1051"
+    depends_on:
+      - grocy
+    restart: unless-stopped
+    volumes:
+      - mcp-data:/app/var
+
 volumes:
   grocy-data:
+    driver: local
+  mcp-data:
     driver: local
 
 networks:
