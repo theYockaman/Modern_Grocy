@@ -352,6 +352,34 @@ docker-compose up -d --build
 docker-compose down -v
 ```
 
+## MCP tools
+
+AI clients such as Winston or Claude Desktop can check and update the household's food through
+[MCP](https://modelcontextprotocol.io). It is off until you switch it on, and every client signs in with its own token.
+
+| Tool | What it does | Asks first |
+| --- | --- | --- |
+| `find_product` | Find a product's id by name | no |
+| `find_stock` | What's in stock, how much is opened, and what expires soon | no |
+| `list_shopping_list` | What's on the shopping list | no |
+| `add_to_shopping_list` | Put a product on the shopping list | yes |
+| `add_stock`, `use_stock`, `mark_opened` | Record that something was bought, used up (or spoiled), or opened | yes |
+
+No tool deletes a product, empties the shopping list or looks a barcode up online.
+
+1. Switch it on: put `MCP_ENABLED=true` in `.env`, then `docker compose --profile mcp up -d --build`. That starts a
+   small `modern-grocy-mcp` service beside the app, which reaches Grocy the same way.
+2. Make a token for one client, as one Grocy user:
+   `docker compose exec modern-grocy-mcp python mcp_server.py create Winston --user <grocy username>`. It is shown
+   once and only reads. Add `--write` for a client that asks you before it changes anything.
+3. Give the client the address `http://127.0.0.1:1051/mcp` and the header `Authorization: Bearer <token>`.
+
+It answers only on this computer, and web pages from other sites are refused (`MCP_ALLOWED_ORIGINS` lists any you
+trust). `python mcp_server.py list` shows the tokens and `revoke <id>` stops one at once; removing the Grocy user stops
+theirs too. Only their hashes are stored, in `var/mcp-tokens.json`. Calls are logged without their contents. Without
+Docker, run `pip install -r requirements-mcp.txt` and then `python mcp_server.py serve`. A client that starts programs
+itself can run `python mcp_server.py stdio` with the token in `MODERN_GROCY_MCP_TOKEN`.
+
 ## Project Structure
 ```
 Modern_Grocy/
